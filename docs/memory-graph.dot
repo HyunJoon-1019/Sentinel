@@ -1,0 +1,58 @@
+digraph sentinel_crash {
+    rankdir=TB;
+    bgcolor="#1E1E2E";
+    node [fontname="Consolas, monospace" fontsize=10];
+    edge [fontname="Consolas" fontsize=9 color="#6C7086"];
+    compound=true;
+    newrank=true;
+
+    crash [
+        label="CRASH\nEXCEPTION_ACCESS_VIOLATION\nUSE-AFTER-FREE: Access to freed memory\nTID 21032 \"UAF-Tester\"\nFault: 0x0000020948C82FFC\nUnhandledExceptionFilter"
+        shape=box style="filled,bold" fillcolor="#F38BA8"
+        fontcolor="#1E1E2E" penwidth=2
+    ];
+
+    a0 [
+        label=">>> ALLOC <<<\nSize: 4 bytes\nAddr: 0x0000020948C82FFC\nTID 21032 \"UAF-Tester\"\ninvoke_main"
+        shape=box style=filled fillcolor="#89B4FA"
+        fontcolor="#1E1E2E" penwidth=2
+    ];
+    f0 [
+        label="FREE\nTID 21032 \"UAF-Tester\"\nmain\nlived 27us"
+        shape=box style=filled fillcolor="#FAB387"
+        fontcolor="#1E1E2E"
+    ];
+    a0 -> f0 [color="#A6E3A1" fontcolor="#A6E3A1"];
+    f0 -> crash [label="dangling access" color="#F38BA8" style=bold fontcolor="#F38BA8" penwidth=2];
+
+    subgraph cluster_timeline {
+        label="Recent Events (newest first)";
+        style=filled; color="#313244"; fontcolor="#CDD6F4";
+        rankdir=LR;
+
+        ev0 [label="FREE\nTID 21032\n\"UAF-Tester\"\n+6.949ms" shape=box style=filled fillcolor="#FAB387" fontcolor="#1E1E2E" fontsize=9];
+    }
+
+    subgraph cluster_threads {
+        label="Active Threads";
+        style=filled; color="#313244"; fontcolor="#CDD6F4";
+
+        thr0 [label="TID 21032\n\"UAF-Tester\"\n[CRASHED]" shape=ellipse style=filled fillcolor="#F38BA8" fontcolor="#1E1E2E" fontsize=9];
+    }
+
+    stats [
+        label="STATISTICS\nAllocs: 1  Frees: 1\nAlive: 0  (0 bytes)\nPeak: 4 bytes\nDouble-frees: 0\nThreads: 1\nEvents: 1"
+        shape=note style=filled fillcolor="#45475A"
+        fontcolor="#CDD6F4" fontsize=9
+    ];
+
+    subgraph cluster_legend {
+        label="Legend"; style=filled; color="#313244"; fontcolor="#CDD6F4";
+        l1 [label="Allocation" shape=box style=filled fillcolor="#A6E3A1" fontcolor="#1E1E2E"];
+        l2 [label="Free" shape=box style=filled fillcolor="#FAB387" fontcolor="#1E1E2E"];
+        l3 [label="Crash" shape=box style=filled fillcolor="#F38BA8" fontcolor="#1E1E2E"];
+        l4 [label="Crash Record" shape=box style=filled fillcolor="#89B4FA" fontcolor="#1E1E2E"];
+        l5 [label="Event" shape=box style=filled fillcolor="#89DCEB" fontcolor="#1E1E2E"];
+        l1 -> l2 -> l3 -> l4 -> l5 [style=invis];
+    }
+}

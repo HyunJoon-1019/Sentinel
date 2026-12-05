@@ -1,0 +1,150 @@
+==============================================================================
+  Sentinel Crash Report
+  Generated:  2026-12-06 00:44:14.973
+  Process ID: 27884
+  Uptime:     28.735ms
+  Platform:   Windows x64
+==============================================================================
+
+******************************************************************************
+  DIAGNOSIS:  USE-AFTER-FREE: Access to freed memory
+  EXCEPTION:  EXCEPTION_ACCESS_VIOLATION (0xC0000005)
+  THREAD:     "UAF-Tester" (TID 21032)
+  FAULT ADDR: 0x0000020948C82FFC (READ)
+******************************************************************************
+
+[CRASH SUMMARY]
+  Exception:   EXCEPTION_ACCESS_VIOLATION (0xC0000005)
+  Fault Addr:  0x0000020948C82FFC (READ)
+  Instruction: 0x00007FF72B5F3C29
+  Thread:      "UAF-Tester" (TID 21032)
+  Uptime:      28.735ms
+
+[CRASH STACKTRACE]
+      #0  0x00007FFBEE9FC507  UnhandledExceptionFilter
+      #1  0x00007FFBF0E158D8  memset
+      #2  0x00007FFBF0DFCE46  _C_specific_handler
+      #3  0x00007FFBF0E1296F  _chkstk
+      #4  0x00007FFBF0DC2554  RtlRaiseException
+      #5  0x00007FFBF0E1147E  KiUserExceptionDispatcher
+      #6  0x00007FF72B5F3C29  main  at <repo>\tests\crash_tests\crash_use_after_free.cpp:32
+      #7  0x00007FF72B60A6C9  invoke_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:79
+      #8  0x00007FF72B60A5B2  __scrt_common_main_seh  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288
+      #9  0x00007FF72B60A46E  __scrt_common_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:331
+      #10  0x00007FF72B60A75E  mainCRTStartup  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:17
+      #11  0x00007FFBF0A67374  BaseThreadInitThunk
+      #12  0x00007FFBF0DBCC91  RtlUserThreadStart
+
+[MEMORY HEX DUMP]
+  Address: 0x0000020948C82FFC
+   -32: 41 74 6F 6D 69 63 5F 73  74 6F 72 61 67 65 3C 65  |Atomic_storage<e|
+   -16: 6E 75 6D 20 53 65 6E 74  69 6E 65 6C 3A 3A 44 65  |num Sentinel::De|
+  >>> : 74 61 69 6C 3A 3A 41 6C  6C 6F 63 53 74 61 74 65  |tail::AllocState|  <-- FAULT
+   +16: 2C 31 3E 3A 3A 6C 6F 61  64 00 00 00 3E 00 25 11  |,1>::load...>.%.|
+   +32: 00 00 00 00 54 F2 00 00  01 00 73 74 64 3A 3A 5F  |....T.....std::_|
+
+[MEMORY ANALYSIS]
+  Fault address 0x0000020948C82FFC belongs to tracked allocation:
+
+  +-- Object Lifecycle -----------------------------------------------+
+  |
+  |  ALLOCATED
+  |    Size:   4 bytes
+  |    Thread: TID 21032 "UAF-Tester"
+  |    Time:   +6.921ms
+  |    Stack:
+      #0  0x00007FF72B60A6C9  invoke_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:79
+      #1  0x00007FF72B60A5B2  __scrt_common_main_seh  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288
+      #2  0x00007FF72B60A46E  __scrt_common_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:331
+      #3  0x00007FF72B60A75E  mainCRTStartup  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:17
+      #4  0x00007FFBF0A67374  BaseThreadInitThunk
+      #5  0x00007FFBF0DBCC91  RtlUserThreadStart
+  |
+  |  FREED  (lived 27us)
+  |    Thread: TID 21032 "UAF-Tester"
+  |    Time:   +6.948ms
+  |    Stack:
+      #0  0x00007FF72B5F3C03  main  at <repo>\tests\crash_tests\crash_use_after_free.cpp:27
+      #1  0x00007FF72B60A6C9  invoke_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:79
+      #2  0x00007FF72B60A5B2  __scrt_common_main_seh  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288
+      #3  0x00007FF72B60A46E  __scrt_common_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:331
+      #4  0x00007FF72B60A75E  mainCRTStartup  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:17
+      #5  0x00007FFBF0A67374  BaseThreadInitThunk
+      #6  0x00007FFBF0DBCC91  RtlUserThreadStart
+  |
+  |  >> USE-AFTER-FREE -- accessed after being freed
+  |
+  +-------------------------------------------------------------------+
+
+
+[RECENT CROSS-THREAD OPERATIONS]
+  Memory operations where alloc thread != free thread:
+
+  (none detected)
+
+[RECENT EVENT TIMELINE]
+  Last events before crash (newest first):
+
+  [0] FREE  TID 21032 "UAF-Tester"  addr=0x0000020948C82FFC  +6.949ms
+
+[DIAGNOSIS]
+  USE-AFTER-FREE: Access to freed memory
+
+[ALL THREAD STACKS AT CRASH]
+  Unlike a standard dump, Sentinel captures ALL thread stacks,
+  including threads that already cleaned up objects.
+
+  Thread TID 21032 "UAF-Tester"  -- CRASHED
+      #0  main  at <repo>\tests\crash_tests\crash_use_after_free.cpp:32
+      #1  invoke_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:79
+      #2  __scrt_common_main_seh  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288
+      #3  __scrt_common_main  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:331
+      #4  mainCRTStartup  at D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_main.cpp:17
+      #5  BaseThreadInitThunk
+      #6  RtlUserThreadStart
+
+  Thread TID 21320  -- ACTIVE
+      #0  ZwWaitForWorkViaWorkerFactory
+      #1  TpReleaseCleanupGroupMembers
+      #2  BaseThreadInitThunk
+      #3  RtlUserThreadStart
+
+  Thread TID 25972  -- ACTIVE
+      #0  ZwWaitForWorkViaWorkerFactory
+      #1  TpReleaseCleanupGroupMembers
+      #2  BaseThreadInitThunk
+      #3  RtlUserThreadStart
+
+  Thread TID 16444  -- ACTIVE
+      #0  ZwWaitForWorkViaWorkerFactory
+      #1  TpReleaseCleanupGroupMembers
+      #2  BaseThreadInitThunk
+      #3  RtlUserThreadStart
+
+[PER-THREAD ALLOCATION STATISTICS]
+  TID 21032 "UAF-Tester":  allocs=1  frees=1  alive=0  alive_bytes=0
+
+[ALLOCATION SIZE DISTRIBUTION]
+  1-16 bytes   1 total, 0 alive (100%)
+  17-64 bytes  0 total, 0 alive (0%)
+  65-256 bytes 0 total, 0 alive (0%)
+  257-1K       0 total, 0 alive (0%)
+  1K-4K        0 total, 0 alive (0%)
+  4K-64K       0 total, 0 alive (0%)
+  64K+         0 total, 0 alive (0%)
+
+[TRACKING STATISTICS]
+  Total allocations tracked: 1
+  Total frees tracked:       1
+  Currently alive:           0
+  Alive bytes:               0
+  Peak alive bytes:          4
+  Total bytes allocated:     4
+  Dropped (table full):      0
+  Double frees detected:     0
+  Tracked threads:           1
+  Total events recorded:     1
+
+==============================================================================
+  End of Sentinel Crash Report
+==============================================================================
