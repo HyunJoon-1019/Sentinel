@@ -59,13 +59,12 @@ The report pinpoints the **source line that crashed**, dumps memory around the f
 Sentinel also emits a Graphviz DOT graph ([`docs/memory-graph.dot`](docs/memory-graph.dot)). The same graph, transcribed:
 
 ```mermaid
-flowchart TB
-    A["ALLOC<br/>4 bytes @ 0x…C82FFC<br/>TID 21032 · UAF-Tester"]
-    F["FREE<br/>TID 21032 · UAF-Tester<br/>lived 27µs"]
-    C["CRASH<br/>EXCEPTION_ACCESS_VIOLATION<br/>USE-AFTER-FREE<br/>fault 0x…C82FFC"]
-    A --> F
-    F -- "dangling access" --> C
+flowchart LR
+    A["ALLOC · 4 bytes<br/>0x…C82FFC"] --> F["FREE<br/>lived 27µs"]
+    F -- "dangling access" --> C["CRASH<br/>USE-AFTER-FREE"]
 ```
+
+All three events are on thread `TID 21032 "UAF-Tester"` — the allocation lived 27µs before being freed, then read again.
 
 Render the real thing with [`tools/render_dot.bat`](tools/render_dot.bat) (requires Graphviz).
 
