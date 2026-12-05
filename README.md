@@ -1,37 +1,38 @@
 # Sentinel
 
-> **Portfolio showcase repository** — public API, examples, crash tests and sample output.
-> The implementation (`include/sentinel/detail/`) is not published, so this repository does not build on its own.
-> Get in touch if you would like a code walkthrough.
+> **포트폴리오 공개 저장소** — 공개 API, 예제, 크래시 테스트, 실제 리포트 출력만 포함합니다.
+> 구현부(`include/sentinel/detail/`)는 공개하지 않으므로 이 저장소만으로는 빌드되지 않습니다.
+> 코드 리뷰나 상세 내용이 필요하시면 연락 주세요.
 
-**C++ Crash Forensics Library** — Header-only, zero-config crash analysis for Windows and macOS.
+**C++ 크래시 포렌식 라이브러리** — Header-only, 설정 없이 바로 쓰는 Windows · macOS 크래시 분석기
 
-When your program crashes due to memory or thread issues, Sentinel automatically generates a detailed forensic report showing:
-- **Which thread crashed** and why
-- **The exact memory object** that caused the crash
-- **Full allocation → free → crash lifecycle** with stack traces
-- **All thread stacks** at the moment of crash (not just the crash thread)
-- **Cross-thread violations** — when one thread frees memory another thread is still using
+메모리나 스레드 문제로 프로그램이 죽으면, Sentinel이 자동으로 상세 리포트를 남깁니다.
 
-## Quick Start
+- **어느 스레드가** 왜 죽었는지
+- **정확히 어떤 메모리 객체**가 원인인지
+- **할당 → 해제 → 크래시** 전 과정의 스택 트레이스
+- 크래시 순간의 **모든 스레드 스택** (죽은 스레드만이 아니라)
+- **크로스 스레드 위반** — 한 스레드가 해제한 메모리를 다른 스레드가 아직 쓰고 있던 경우
+
+## 빠른 시작
 
 ```cpp
-// main.cpp — one line is all you need
+// main.cpp — 이 한 줄이면 됩니다
 #define SENTINEL_IMPLEMENTATION
 #include <sentinel/sentinel.hpp>
 
 int main() {
-    // Sentinel auto-initializes and monitors all allocations.
-    // If a crash occurs, reports are generated automatically.
-    // ...your code...
+    // Sentinel 이 자동으로 초기화되어 모든 할당을 추적합니다.
+    // 크래시가 발생하면 리포트가 자동 생성됩니다.
+    // ...기존 코드...
 }
 ```
 
 ---
 
-## What a report looks like
+## 리포트는 이렇게 나옵니다
 
-The excerpt below is real output from [`tests/crash_tests/crash_use_after_free.cpp`](tests/crash_tests/crash_use_after_free.cpp) — full file at [`docs/sample-report.txt`](docs/sample-report.txt).
+아래는 [`tests/crash_tests/crash_use_after_free.cpp`](tests/crash_tests/crash_use_after_free.cpp) 를 실행해 **실제로 생성된 출력**입니다. 전문은 [`docs/sample-report.txt`](docs/sample-report.txt) 에 있습니다.
 
 ```
 ******************************************************************************
@@ -52,11 +53,11 @@ The excerpt below is real output from [`tests/crash_tests/crash_use_after_free.c
    +16: 2C 31 3E 3A 3A 6C 6F 61  64 00 00 00 3E 00 25 11  |,1>::load...>.%.|
 ```
 
-The report pinpoints the **source line that crashed**, dumps memory around the fault address, and marks the faulting offset — not just a stack trace.
+스택 트레이스만 주는 게 아니라 **크래시가 난 소스 라인을 짚고**, 폴트 주소 주변 메모리를 덤프해 문제 지점을 `<-- FAULT` 로 표시합니다.
 
-### Memory lifecycle graph
+### 메모리 생명주기 그래프
 
-Sentinel also emits a Graphviz DOT graph ([`docs/memory-graph.dot`](docs/memory-graph.dot)). The same graph, transcribed:
+Graphviz DOT 그래프도 함께 생성합니다 ([`docs/memory-graph.dot`](docs/memory-graph.dot)). 같은 그래프를 옮기면 이렇습니다.
 
 ```mermaid
 flowchart LR
@@ -64,47 +65,54 @@ flowchart LR
     F -- "dangling access" --> C["CRASH<br/>USE-AFTER-FREE"]
 ```
 
-All three events are on thread `TID 21032 "UAF-Tester"` — the allocation lived 27µs before being freed, then read again.
+세 사건 모두 `TID 21032 "UAF-Tester"` 스레드에서 일어났습니다. 할당된 메모리가 27µs 살아 있다가 해제됐고, 그 뒤에 다시 읽혔습니다.
 
-Render the real thing with [`tools/render_dot.bat`](tools/render_dot.bat) (requires Graphviz).
+실제 이미지로 렌더링하려면 [`tools/render_dot.bat`](tools/render_dot.bat) 을 쓰면 됩니다 (Graphviz 필요).
 
 ---
 
-## Features
+## 기능
 
-### Crash Detection
-| Error Type | Detection | Accuracy |
-|-----------|-----------|----------|
-| Use-After-Free | fault address → freed AllocationRecord | ⭐⭐⭐⭐⭐ |
-| Double Free | `operator delete` on already-freed record | ⭐⭐⭐⭐⭐ |
-| NULL Deref | fault address < 0x10000 | ⭐⭐⭐⭐⭐ |
-| Buffer Overflow | Guard page (immediate) or nearest-record heuristic | ⭐⭐⭐⭐ |
-| Memory Leak | Process exit scan for alive allocations | ⭐⭐⭐⭐ |
-| Stack Overflow | `EXCEPTION_STACK_OVERFLOW` detection | ⭐⭐⭐⭐ |
-| Cross-Thread Free | alloc_thread ≠ free_thread analysis | ⭐⭐⭐⭐ |
-| Deadlock | Watchdog heartbeat timeout | ⭐⭐⭐ |
+### 탐지하는 오류
 
-### Report Formats
-- **Text** (`sentinel_crash_report.txt`) — Human-readable with hex dumps, event timeline, per-thread stats
-- **JSON** (`sentinel_crash_report.json`) — Machine-readable for CI/CD and dashboards
-- **Graphviz DOT** (`sentinel_memory.dot`) — Visual memory lifecycle graph
+| 오류 유형 | 탐지 방식 | 정확도 |
+|---|---|---|
+| Use-After-Free | 폴트 주소 → 해제된 AllocationRecord 역추적 | ⭐⭐⭐⭐⭐ |
+| Double Free | 이미 해제된 레코드에 `operator delete` 재호출 감지 | ⭐⭐⭐⭐⭐ |
+| NULL 역참조 | 폴트 주소 < 0x10000 | ⭐⭐⭐⭐⭐ |
+| 버퍼 오버플로 | 가드 페이지(즉시) 또는 최근접 레코드 추정 | ⭐⭐⭐⭐ |
+| 메모리 누수 | 프로세스 종료 시 미해제 할당 스캔 | ⭐⭐⭐⭐ |
+| 스택 오버플로 | `EXCEPTION_STACK_OVERFLOW` 감지 | ⭐⭐⭐⭐ |
+| 크로스 스레드 해제 | 할당 스레드 ≠ 해제 스레드 분석 | ⭐⭐⭐⭐ |
+| 데드락 | 워치독 하트비트 타임아웃 | ⭐⭐⭐ |
 
-### Performance Modes
-| Mode | Stack Traces | Overhead |
-|------|-------------|----------|
-| `Off` | None | ~1.0x |
-| `Lightweight` | None (addr/size/thread only) | ~1.1x |
-| `Sampled` | Every N-th allocation | ~2-5x |
-| `Full` | Every allocation | ~20-50x |
+### 리포트 형식
 
-## Configuration
+| 형식 | 파일 | 용도 |
+|---|---|---|
+| 텍스트 | `sentinel_crash_report.txt` | 사람이 읽는 용도 — 헥스 덤프, 이벤트 타임라인, 스레드별 통계 |
+| JSON | `sentinel_crash_report.json` | CI/CD · 대시보드 연동 |
+| Graphviz DOT | `sentinel_memory.dot` | 메모리 생명주기 시각화 |
+
+### 성능 모드
+
+추적 수준을 선택해 오버헤드를 조절합니다.
+
+| 모드 | 스택 트레이스 | 오버헤드 |
+|---|---|---|
+| `Off` | 없음 | 약 1.0배 |
+| `Lightweight` | 없음 (주소 · 크기 · 스레드만) | 약 1.1배 |
+| `Sampled` | N번째 할당마다 | 약 2~5배 |
+| `Full` | 모든 할당 | 약 20~50배 |
+
+## 설정
 
 ```cpp
 Sentinel::Config cfg;
 cfg.mode             = Sentinel::TrackingMode::Full;
 cfg.reportDir        = "./crash_reports";
-cfg.enableGuardPages = true;   // Immediate overflow detection
-cfg.watchdogTimeoutMs = 30000; // 30s deadlock detection
+cfg.enableGuardPages = true;   // 오버플로 즉시 탐지
+cfg.watchdogTimeoutMs = 30000; // 30초 데드락 감지
 cfg.generateDot      = true;
 cfg.generateJson     = true;
 Sentinel::Init(cfg);
@@ -113,28 +121,28 @@ Sentinel::Init(cfg);
 ## API
 
 ```cpp
-// Thread naming (shows in crash reports)
+// 스레드 이름 지정 (리포트에 그대로 표시됩니다)
 Sentinel::SetThreadName("WorkerThread-1");
 
-// Auto-naming thread wrapper
+// 이름이 자동으로 붙는 스레드 래퍼
 Sentinel::Thread worker("Physics", [&]() { /* ... */ });
 
-// User checkpoints (recorded in event timeline)
+// 사용자 체크포인트 (이벤트 타임라인에 기록)
 SENTINEL_CHECKPOINT("entering critical section");
 
-// Watchdog (deadlock detection)
+// 워치독 (데드락 감지)
 Sentinel::StartWatchdog(30000);
 Sentinel::MonitorThread();
 Sentinel::Heartbeat();
 ```
 
-Full public API: [`include/sentinel/sentinel.hpp`](include/sentinel/sentinel.hpp)
+공개 API 전문: [`include/sentinel/sentinel.hpp`](include/sentinel/sentinel.hpp)
 
 ---
 
-## Tests
+## 테스트
 
-Each crash type has a dedicated executable that deliberately triggers the fault, then the runner verifies that Sentinel produced the expected diagnosis.
+크래시 유형마다 **고의로 해당 오류를 일으키는 실행 파일**을 따로 두고, 러너가 Sentinel이 올바른 진단을 내놓았는지 검증합니다.
 
 ```
 === Building Sentinel ===
@@ -161,47 +169,47 @@ powershell -ExecutionPolicy Bypass -File run_tests.ps1
 
 ---
 
-## Project Structure
+## 프로젝트 구조
 
 ```
 Sentinel/
 ├── include/sentinel/
-│   ├── sentinel.hpp                    # Public API            ← published
-│   └── detail/                         # Implementation        ← not published
-│       ├── platform.hpp                #   OS abstraction + hex dump
-│       ├── config.hpp                  #   Config + TrackingMode
-│       ├── safe_writer.hpp             #   Async-signal-safe writer
-│       ├── stack_trace.hpp             #   Stack capture + symbol resolution
-│       ├── allocation_table.hpp        #   Lock-free tracking table
-│       ├── thread_tracker.hpp          #   Thread registry
-│       ├── thread_dumper.hpp           #   All-thread stack dump
-│       ├── cross_thread_analyzer.hpp   #   Cross-thread violation detection
-│       ├── event_store.hpp             #   Ring buffer event timeline
-│       ├── report_text.hpp             #   Enhanced text report
-│       ├── report_dot.hpp              #   Graphviz DOT with swim lanes
-│       ├── report_json.hpp             #   Full JSON report
-│       ├── guard_page.hpp              #   OS page protection
-│       ├── watchdog.hpp                #   Deadlock watchdog
-│       └── crash_handler.hpp           #   SEH / signal handler
-├── tests/crash_tests/                  # One executable per crash type
+│   ├── sentinel.hpp                    # 공개 API              ← 공개
+│   └── detail/                         # 구현부                ← 비공개
+│       ├── platform.hpp                #   OS 추상화 + 헥스 덤프
+│       ├── config.hpp                  #   설정 + TrackingMode
+│       ├── safe_writer.hpp             #   async-signal-safe 라이터
+│       ├── stack_trace.hpp             #   스택 캡처 + 심볼 해석
+│       ├── allocation_table.hpp        #   lock-free 추적 테이블
+│       ├── thread_tracker.hpp          #   스레드 레지스트리
+│       ├── thread_dumper.hpp           #   전체 스레드 스택 덤프
+│       ├── cross_thread_analyzer.hpp   #   크로스 스레드 위반 탐지
+│       ├── event_store.hpp             #   링 버퍼 이벤트 타임라인
+│       ├── report_text.hpp             #   텍스트 리포트
+│       ├── report_dot.hpp              #   Graphviz DOT (스윔레인)
+│       ├── report_json.hpp             #   JSON 리포트
+│       ├── guard_page.hpp              #   OS 페이지 보호
+│       ├── watchdog.hpp                #   데드락 워치독
+│       └── crash_handler.hpp           #   SEH / 시그널 핸들러
+├── tests/crash_tests/                  # 크래시 유형별 실행 파일
 ├── examples/
-├── docs/                               # Sample report output
+├── docs/                               # 실제 리포트 출력 샘플
 └── tools/
 ```
 
-Design notes worth calling out:
+설계에서 짚어둘 부분입니다.
 
-- **Async-signal-safe writing** — a crash handler cannot call `malloc` or `printf`. `safe_writer.hpp` exists because report generation runs *inside* the exception handler.
-- **Lock-free allocation table** — tracking every `new`/`delete` on a mutex would serialize the whole program. The table is lock-free so overhead stays near 1.1x in `Lightweight` mode.
-- **Guard pages** — buffer overflows are caught at the moment of the write, not inferred afterwards, by placing an unmapped OS page right after the allocation.
+- **async-signal-safe 라이터** — 크래시 핸들러 안에서는 `malloc` 도 `printf` 도 호출할 수 없습니다. 리포트 생성이 예외 핸들러 *내부에서* 돌아가기 때문에 `safe_writer.hpp` 를 따로 만들었습니다.
+- **lock-free 할당 테이블** — 모든 `new`/`delete` 를 뮤텍스로 추적하면 프로그램 전체가 직렬화됩니다. 테이블을 lock-free 로 구현해 `Lightweight` 모드에서 오버헤드를 약 1.1배로 유지합니다.
+- **가드 페이지** — 할당 바로 뒤에 매핑되지 않은 OS 페이지를 두어, 버퍼 오버플로를 사후 추정이 아니라 **쓰기가 일어난 그 순간** 잡습니다.
 
-## Build
+## 빌드
 
 ```bash
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Debug
 ```
 
-## License
+## 라이선스
 
-See [LICENSE](LICENSE) — source-available for review, not licensed for use.
+[LICENSE](LICENSE) 를 참고하세요 — 열람과 기술 검토는 허용하되, 사용 권한은 부여하지 않습니다.
