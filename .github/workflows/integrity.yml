@@ -1,0 +1,62 @@
+name: Integrity
+
+# 이 저장소는 포트폴리오 공개용이라 구현부(include/sentinel/detail/)가 빠져
+# 있다. 그래서 빌드나 테스트 실행으로 확인할 수 없고, 공개한 것들끼리
+# 어긋나지 않았는지를 검사한다.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cmake-sources:
+    name: CMake references existing sources
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/check_cmake_sources.py
+
+  docs-and-samples:
+    name: Docs links and published report samples
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Relative links in Markdown resolve
+        run: python3 .github/scripts/check_links.py
+
+      - name: Sample JSON report parses and has the documented fields
+        run: python3 .github/scripts/check_report_json.py
+
+      - name: Install Graphviz
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq graphviz
+
+      - name: Sample DOT graph renders
+        run: |
+          set -u
+          # 공개한 메모리 그래프가 실제로 Graphviz 로 렌더되는지 확인한다.
+          # tools/render_dot.bat 이 사용자에게 안내하는 것과 같은 경로다.
+          dot -Tsvg docs/memory-graph.dot -o graph.svg
+          bytes=$(wc -c < graph.svg)
+          echo "  ok      docs/memory-graph.dot -> SVG ${bytes} bytes"
+          test "$bytes" -gt 1000
+
+  harness:
+    name: Test harness is self-contained
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile tests/test_harness.hpp on its own
+        run: |
+          set -u
+          h=tests/test_harness.hpp
+          # 하네스는 표준 헤더만 쓰므로 Sentinel 구현부 없이도 컴파일된다.
+          # 같은 헤더를 두 번 포함해 include guard 까지 함께 본다.
+          printf '#include "%s"\n#include "%s"\nint main(){return 0;}\n' "$h" "$h" > tu.cpp
+          g++ -std=c++17 tu.cpp -I. -Wall -Wextra -fsyntax-only
+          echo "  ok      $h"
