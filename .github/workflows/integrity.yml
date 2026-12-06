@@ -27,6 +27,9 @@ jobs:
       - name: Relative links in Markdown resolve
         run: python3 .github/scripts/check_links.py
 
+      - name: Code fences are balanced and stand alone
+        run: python3 .github/scripts/check_fences.py
+
       - name: Sample JSON report parses and has the documented fields
         run: python3 .github/scripts/check_report_json.py
 
