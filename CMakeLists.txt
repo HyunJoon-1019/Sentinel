@@ -14,6 +14,12 @@ endif()
 
 if(MSVC)
     target_compile_definitions(sentinel INTERFACE _CRT_SECURE_NO_WARNINGS)
+    # 소스는 UTF-8 이다. 이걸 주지 않으면 MSVC 가 시스템 코드 페이지로
+    # 읽는다. 한국어 Windows(CP949)에서는 한글 주석의 마지막 바이트가
+    # 줄바꿈과 짝지어져 한 글자로 소비되는 일이 생기고, 그러면 // 주석이
+    # 다음 줄까지 이어져 코드가 주석 안으로 사라진다. 경고 C4819 가 그
+    # 신호인데 경고라서 그냥 지나치기 쉽다.
+    target_compile_options(sentinel INTERFACE /utf-8)
     target_compile_options(sentinel INTERFACE /Zi /W4
         /wd4100   # unreferenced formal parameter
         /wd4702   # unreachable code
@@ -36,6 +42,7 @@ set(CRASH_TESTS
     crash_buffer_overflow
     crash_use_after_free
     crash_stack_overflow
+    crash_hostile_names
 )
 
 foreach(test ${CRASH_TESTS})

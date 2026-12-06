@@ -7,18 +7,18 @@ digraph sentinel_crash {
     newrank=true;
 
     crash [
-        label="CRASH\nEXCEPTION_ACCESS_VIOLATION\nUSE-AFTER-FREE: Access to freed memory\nTID 21032 \"UAF-Tester\"\nFault: 0x0000020948C82FFC\nUnhandledExceptionFilter"
+        label="CRASH\nEXCEPTION_ACCESS_VIOLATION\nUSE-AFTER-FREE: Access to freed memory\nTID 28208 \"UAF-Tester\"\nFault: 0x0000017C8AB42FFC\nUnhandledExceptionFilter"
         shape=box style="filled,bold" fillcolor="#F38BA8"
         fontcolor="#1E1E2E" penwidth=2
     ];
 
     a0 [
-        label=">>> ALLOC <<<\nSize: 4 bytes\nAddr: 0x0000020948C82FFC\nTID 21032 \"UAF-Tester\"\ninvoke_main"
+        label=">>> ALLOC <<<\nSize: 4 bytes\nAddr: 0x0000017C8AB42FFC\nTID 28208 \"UAF-Tester\"\ninvoke_main"
         shape=box style=filled fillcolor="#89B4FA"
         fontcolor="#1E1E2E" penwidth=2
     ];
     f0 [
-        label="FREE\nTID 21032 \"UAF-Tester\"\nmain\nlived 27us"
+        label="FREE\nTID 28208 \"UAF-Tester\"\nmain\nlived 26us"
         shape=box style=filled fillcolor="#FAB387"
         fontcolor="#1E1E2E"
     ];
@@ -30,14 +30,14 @@ digraph sentinel_crash {
         style=filled; color="#313244"; fontcolor="#CDD6F4";
         rankdir=LR;
 
-        ev0 [label="FREE\nTID 21032\n\"UAF-Tester\"\n+6.949ms" shape=box style=filled fillcolor="#FAB387" fontcolor="#1E1E2E" fontsize=9];
+        ev0 [label="FREE\nTID 28208\n\"UAF-Tester\"\n+7.046ms" shape=box style=filled fillcolor="#FAB387" fontcolor="#1E1E2E" fontsize=9];
     }
 
     subgraph cluster_threads {
         label="Active Threads";
         style=filled; color="#313244"; fontcolor="#CDD6F4";
 
-        thr0 [label="TID 21032\n\"UAF-Tester\"\n[CRASHED]" shape=ellipse style=filled fillcolor="#F38BA8" fontcolor="#1E1E2E" fontsize=9];
+        thr0 [label="TID 28208\n\"UAF-Tester\"\n[CRASHED]" shape=ellipse style=filled fillcolor="#F38BA8" fontcolor="#1E1E2E" fontsize=9];
     }
 
     stats [

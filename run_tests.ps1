@@ -89,6 +89,15 @@ $crashTests = @(
         Exe      = "$buildDir\$Config\crash_use_after_free.exe"
         Keywords = @("Sentinel Crash Report", "CRASH STACKTRACE",
                      "UAF-Tester")
+    },
+    @{
+        # 스레드 이름에 큰따옴표와 백슬래시를 넣고 크래시시킨다.
+        # 리포터가 이스케이프를 빠뜨리면 JSON 은 파싱 불가가 되고
+        # DOT 은 Graphviz 가 거부한다.
+        Name     = "crash_hostile_names"
+        Exe      = "$buildDir\$Config\crash_hostile_names.exe"
+        Keywords = @("Sentinel Crash Report", "CRASH STACKTRACE",
+                     "he said")
     }
 )
 
