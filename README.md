@@ -1,5 +1,7 @@
 # Sentinel
 
+[![Integrity](https://github.com/HyunJoon-1019/Sentinel/actions/workflows/integrity.yml/badge.svg)](https://github.com/HyunJoon-1019/Sentinel/actions/workflows/integrity.yml)
+
 > **포트폴리오 공개 저장소** — 공개 API, 예제, 크래시 테스트, 실제 리포트 출력만 포함합니다.
 > 구현부(`include/sentinel/detail/`)는 공개하지 않으므로 이 저장소만으로는 빌드되지 않습니다.
 > 코드 리뷰나 상세 내용이 필요하시면 연락 주세요.
